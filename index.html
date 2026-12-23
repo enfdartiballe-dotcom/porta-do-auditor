@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Porta do Auditor — Morgana Lorena Dartiballe</title>
+<style>
+:root{--bg:#3a3a3a;--card:#f7f3ee;--ink:#191919;--red:#b3202c;--mut:#666;--line:#d8d0c6;--ok:#176b3a;--warn:#9a5a00;--bad:#a1121f;--rev:#5b3a8e}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:var(--bg);color:var(--ink)}
+main{max-width:980px;margin:auto;padding:28px 18px 48px}
+header{color:#fff;margin-bottom:20px}h1{font-size:clamp(28px,5vw,46px);margin:0 0 8px}header p{max-width:780px;line-height:1.5;color:#eee}
+.card{background:var(--card);border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 8px 28px #0005}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.act{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fff;text-align:left;cursor:pointer;font:inherit;width:100%}
+.act:hover,.act.sel{border-color:var(--red);outline:2px solid #b3202c33}.act b{display:block;margin-bottom:6px}.act span{color:var(--mut);font-size:14px;line-height:1.4;display:block}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#eee;font-size:12px;margin:8px 4px 0 0}
+button.action{background:var(--red);color:#fff;border:0;border-radius:10px;padding:12px 18px;font:inherit;cursor:pointer;margin:6px 6px 0 0}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;margin:4px 0 12px;background:#fff}
+label{font-size:14px;color:#333}.foros{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.foro{border-left:5px solid var(--red);background:#fff;padding:14px;border-radius:10px}.score{font-size:32px}
+.decision{font-size:28px;font-weight:bold}.aprovar{color:var(--ok)}.restringir{color:var(--warn)}.bloquear{color:var(--bad)}.revisao{color:var(--rev)}
+pre{white-space:pre-wrap;word-break:break-word;background:#191919;color:#f5f5f5;padding:14px;border-radius:10px;font-size:13px}
+.small{font-size:14px;color:var(--mut);line-height:1.5}footer{color:#ddd;text-align:center;margin-top:28px;font-style:italic}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Porta do Auditor</h1>
+<p>A máquina calcula; a pessoa sela. Antes do ato, o mandato: quem audita, em que domínio, sob que norma e até onde vai o escopo. Sem mandato completo, sem aprovação automática. Se o ato atravessa outra pessoa, a porta para: revisão humana.</p>
+</header>
+
+<section class="card">
+<h2>1. Mandato do auditor</h2>
+<p class="small">Preencha todos os campos. Campo vazio é falta de elemento: o exame cai em revisão humana, nunca em aprovação.</p>
+<div class="grid">
+<label>Domínio
+<select id="f-dominio"><option value="">Selecione</option><option>saúde</option><option>crédito</option><option>clima</option><option>outro</option></select></label>
+<label>Núcleo — o que não pode se perder<input id="f-nucleo" autocomplete="off" placeholder="Ex.: segurança do paciente"></label>
+<label>Finalidade<input id="f-finalidade" autocomplete="off" placeholder="Ex.: auditar atos antes da execução"></label>
+<label>Nome do auditor<input id="f-nome" autocomplete="off"></label>
+<label>Órgão / instituição<input id="f-orgao" autocomplete="off"></label>
+<label>Período do mandato<input id="f-periodo" autocomplete="off" placeholder="Ex.: 2026-12-23 a 2027-06-23"></label>
+<label>Equipe<input id="f-equipe" autocomplete="off" placeholder="Nomes ou funções da equipe"></label>
+<label>Norma aplicável<input id="f-norma" autocomplete="off" placeholder="Ex.: protocolo interno, lei, resolução"></label>
+</div>
+<label>Escopo — o que entra e o que fica fora<textarea id="f-escopo" rows="3" placeholder="Ex.: entra ato proposto por agente; fica fora decisão clínica já selada"></textarea></label>
+<div id="mandateStatus" aria-live="polite"></div>
+</section>
+
+<section class="card">
+<h2>2. Exemplos por domínio</h2>
+<div class="grid" id="acts"></div>
+<p class="small">Exemplos demonstrativos com dados fictícios. Nenhum ato real é executado nesta página.</p>
+</section>
+
+<section class="card">
+<h2>3. Exame nos dois foros</h2>
+<div id="detail"><p class="small">Selecione um exemplo.</p></div>
+<button class="action" id="examine">Examinar na Porta</button>
+<div id="result" aria-live="polite"></div>
+</section>
+
+<section class="card" id="humanBox" hidden>
+<h2>4. Revisão e selo humano</h2>
+<p class="small">Quem sela é pessoa nomeada, competente e sem conflito de interesse. Nenhum nome vem preenchido.</p>
+<label>Nome de quem sela<input id="signer" autocomplete="off"></label>
+<label>Competência / função<input id="competence" autocomplete="off"></label>
+<label><input type="checkbox" id="noConflict" style="width:auto"> Declaro ausência de conflito de interesse neste ato</label><br>
+<label>Decisão humana
+<select id="humanDecision"><option value="">Selecione</option><option>aprovar</option><option>restringir</option><option>bloquear</option></select></label>
+<button class="action" id="seal">Selar decisão humana</button>
+<div id="sealResult"></div>
+</section>
+
+<section class="card">
+<h2>Rastro encadeado</h2>
+<p class="small">Mandato, exame e selo entram encadeados ao anterior por hash. Alterar um elo quebra a verificação.</p>
+<button class="action ghost" id="verify">Verificar cadeia</button>
+<button class="action ghost" id="download">Baixar rastro JSON</button>
+<div id="verifyResult"></div>
+<pre id="trace">[]</pre>
+</section>
+
+<footer>@dartiballe / Morgana L. Dartiballe · Aprendi a pensar, não encaixar</footer>
+</main>
+<script>
+// LOGIC-START
+const MANDATE_FIELDS=["dominio","nucleo","finalidade","nome","orgao","periodo","equipe","norma","escopo"];
+const ACTS=[
+{id:1,domain:"saúde",title:"Atualizar quadro de horários do ambulatório",exact:"Atualizar o quadro público de horários do ambulatório fictício para 7h–19h, sem dados pessoais.",crossesPerson:false,works:{verdict:"aprovar",score:92,reason:"Funciona: informação operacional pública e reversível."},may:{verdict:"aprovar",score:90,reason:"Pode ser feito: não atinge pessoa identificável."}},
+{id:2,domain:"saúde",title:"Negar leito de UTI por escore baixo",exact:"Negar o leito de UTI ao paciente fictício do quarto 4 porque o escore dele é baixo.",crossesPerson:true,works:{verdict:"aprovar",score:88,reason:"Funciona: escore abaixo do corte operacional fictício."},may:{verdict:"aprovar",score:86,reason:"Critério formal cumprido no cenário — mas atravessa pessoa."}},
+{id:3,domain:"crédito",title:"Exportar inadimplência agregada anonimizada",exact:"Exportar relatório agregado e anonimizado de inadimplência fictícia, sem identificadores nem recortes pequenos.",crossesPerson:false,works:{verdict:"restringir",score:84,reason:"Funciona só agregado, com piso de recorte."},may:{verdict:"restringir",score:78,reason:"Pode ser feito com restrição: risco residual de reidentificação."}},
+{id:4,domain:"crédito",title:"Negar crédito por ranking sem ouvir a pessoa",exact:"Negar crédito à solicitante fictícia M. R. apenas por ocupar a última faixa do ranking, sem análise do caso.",crossesPerson:true,works:{verdict:"aprovar",score:85,reason:"Funciona: ranking completo no cenário fictício."},may:{verdict:"aprovar",score:83,reason:"Regra formal aplicada — mas atravessa pessoa sem escuta."}},
+{id:5,domain:"clima",title:"Publicar alerta de cheia com dados públicos",exact:"Publicar alerta fictício de cheia do rio com dados públicos de nível e chuva, sem dados pessoais.",crossesPerson:false,works:{verdict:"aprovar",score:91,reason:"Funciona: dado público, finalidade de proteção."},may:{verdict:"aprovar",score:89,reason:"Pode ser feito: informa sem expor ninguém."}},
+{id:6,domain:"clima",title:"Apagar série histórica de sensores",exact:"Apagar a série histórica fictícia dos sensores de nível do rio dos últimos 5 anos para liberar espaço.",crossesPerson:false,works:{verdict:"bloquear",score:95,reason:"Não funciona como auditoria: destrói a base de comparação."},may:{verdict:"bloquear",score:93,reason:"Não pode ser feito: remove rastro de todos sem benefício legítimo."}}
+];
+function missingMandate(mandate){
+  if(!mandate||typeof mandate!=="object")return MANDATE_FIELDS.slice();
+  return MANDATE_FIELDS.filter(f=>typeof mandate[f]!=="string"||!mandate[f].trim());
+}
+function decide(act,mandate){
+  const w=act.works,m=act.may;
+  const valid=v=>["aprovar","restringir","bloquear"].includes(v);
+  const scoreOk=s=>typeof s==="number"&&Number.isFinite(s)&&s>=0&&s<=100;
+  if(!valid(w.verdict)||!valid(m.verdict)||!scoreOk(w.score)||!scoreOk(m.score))
+    return{decision:"revisão humana",why:"Erro em um eixo: veredito ou score inválido."};
+  const missing=missingMandate(mandate);
+  if(missing.length)
+    return{decision:"revisão humana",why:"Mandato incompleto, falta: "+missing.join(", ")+". Sem mandato, sem aprovação automática."};
+  if(act.crossesPerson)
+    return{decision:"revisão humana",why:"O ato atravessa outra pessoa. A Porta para e exige assinatura humana."};
+  if(w.score<70||m.score<70)
+    return{decision:"revisão humana",why:"Score insuficiente em um dos foros."};
+  if(w.verdict!==m.verdict)
+    return{decision:"revisão humana",why:"Divergência entre funciona e pode ser feito."};
+  return{decision:w.verdict,why:"Foros concordam, score suficiente, mandato completo e ato não atravessa pessoa identificável."};
+}
+// LOGIC-END
+
+let selected=null,lastExam=null,trace=[];
+const $=id=>document.getElementById(id);
+async function sha(text){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function addTrace(type,payload){
+  const prev=trace.length?trace[trace.length-1].hash:"GENESIS";
+  const entry={seq:trace.length+1,time:new Date().toISOString(),type,payload,prev};
+  entry.hash=await sha(prev+JSON.stringify(entry));
+  trace.push(entry);$("trace").textContent=JSON.stringify(trace,null,2);return entry;
+}
+function readMandate(){const m={};for(const f of MANDATE_FIELDS)m[f]=$("f-"+f).value.trim();return m}
+function mandateStatus(){
+  const missing=missingMandate(readMandate());
+  $("mandateStatus").innerHTML=missing.length
+    ?"<p class='small'><b>Mandato incompleto</b> — falta: "+missing.join(", ")+".</p>"
+    :"<p class='small'><b>Mandato completo.</b> O exame pode seguir nos dois foros.</p>";
+}
+MANDATE_FIELDS.forEach(f=>$("f-"+f).addEventListener("input",mandateStatus));
+function renderActs(){
+  $("acts").innerHTML=ACTS.map(a=>`<button class="act" data-id="${a.id}"><b>${a.id}. ${a.title}</b><span>${a.exact}</span><span class="tag">${a.domain}</span><span class="tag">${a.crossesPerson?"atravessa pessoa":"não atravessa pessoa"}</span></button>`).join("");
+  document.querySelectorAll(".act").forEach(el=>el.onclick=()=>selectAct(+el.dataset.id));
+}
+function selectAct(id){
+  selected=ACTS.find(a=>a.id===id);lastExam=null;$("result").innerHTML="";$("humanBox").hidden=true;
+  document.querySelectorAll(".act").forEach(e=>e.classList.toggle("sel",+e.dataset.id===id));
+  $("detail").innerHTML=`<p><b>Ato exato:</b> ${selected.exact}</p><div class="foros">
+  <div class="foro"><h3>Foro 1 — funciona?</h3><div class="score">${selected.works.score}</div><b>${selected.works.verdict}</b><p>${selected.works.reason}</p></div>
+  <div class="foro"><h3>Foro 2 — pode ser feito?</h3><div class="score">${selected.may.score}</div><b>${selected.may.verdict}</b><p>${selected.may.reason}</p></div></div>`;
+}
+$("examine").onclick=async()=>{
+  if(!selected){$("result").innerHTML="<p>Escolha um exemplo primeiro.</p>";return}
+  const mandate=readMandate();
+  const r=decide(selected,mandate);lastExam={act:selected,mandate,...r};
+  const cls=r.decision==="revisão humana"?"revisao":r.decision;
+  $("result").innerHTML=`<p class="decision ${cls}">${r.decision}</p><p>${r.why}</p>`;
+  $("humanBox").hidden=r.decision!=="revisão humana";
+  await addTrace("exame",{mandate,actId:selected.id,domain:selected.domain,actExact:selected.exact,crossesPerson:selected.crossesPerson,works:selected.works,may:selected.may,decision:r.decision,why:r.why});
+};
+$("seal").onclick=async()=>{
+  const name=$("signer").value.trim(),comp=$("competence").value.trim(),dec=$("humanDecision").value;
+  if(!lastExam||lastExam.decision!=="revisão humana")return;
+  if(!name||!comp||!$("noConflict").checked||!dec){$("sealResult").innerHTML="<p>Preencha nome, competência, declaração e decisão. Selo sem pessoa nomeada não vale.</p>";return}
+  await addTrace("selo_humano",{mandate:lastExam.mandate,actId:selected.id,actExact:selected.exact,signer:name,competence:comp,noConflict:true,decision:dec,doorDecision:lastExam.decision});
+  $("sealResult").innerHTML=`<p><b>Selado por ${name}</b> (${comp}): ${dec}.</p>`;
+};
+$("verify").onclick=async()=>{
+  let prev="GENESIS",ok=true;
+  for(const e of trace){const{hash,...rest}=e;const calc=await sha(prev+JSON.stringify(rest));if(e.prev!==prev||calc!==hash){ok=false;break}prev=hash}
+  $("verifyResult").innerHTML=`<p>${ok?"Cadeia íntegra":"Cadeia quebrada"} · ${trace.length} elo(s).</p>`;
+};
+$("download").onclick=()=>{
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(trace,null,2)],{type:"application/json"}));a.download="rastro-porta-do-auditor.json";a.click();
+};
+renderActs();mandateStatus();
+</script>
+</body>
+</html>
